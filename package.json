@@ -1,0 +1,27 @@
+{
+  "name": "agent-ledger",
+  "version": "0.1.0",
+  "description": "Cost and regression ledger for Notion Custom Agents: per-run credits, per-version cost diffs, budget guard. Runs as a Notion Worker or a CLI.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "agent-ledger": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "ledger": "tsx src/cli.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@notionhq/workers": "^0.9.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}
