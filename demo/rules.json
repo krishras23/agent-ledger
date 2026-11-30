@@ -1,0 +1,3 @@
+{
+  "default": { "dailyBudget": 100, "disableOnBudgetBreach": true }
+}

@@ -16,6 +16,10 @@ agent-ledger reads the Notion Agent APIs (GA 2026-11-02) and gives you:
 | **Failure streaks** | The last N finished runs all failed, with the last error code. |
 | **`agentSpendReport` tool** | Lets any Notion agent answer "why is the triage agent so expensive this week?" |
 
+![agent-ledger demo](media/demo.gif)
+
+*Demo against a simulated workspace ([demo/server.ts](demo/server.ts)): a published instructions change that made runs 2.5x pricier, a runaway agent the guard switches off, and a broken integration. Re-record with `vhs demo/demo.tape`.*
+
 It runs two ways from the same code: as a **Notion Worker** (two syncs + one agent tool), or as a **CLI** for cron/CI.
 
 ## CLI
@@ -59,7 +63,7 @@ Then add the `agentSpendReport` tool to an agent under **Tools and access → Ad
 
 ## Status
 
-- 18 offline tests (`npm test`) cover the analysis rules, pagination (including empty pages with `has_more`), 429 retry hints, and dry-run vs. enforce.
+- 19 offline tests (`npm test`) cover the analysis rules, pagination (including empty pages with `has_more`), 429 retry hints, and dry-run vs. enforce.
 - **Not yet run against a live workspace.** Field names follow the public reference. A live run is the next step.
 
 ## Design notes

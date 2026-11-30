@@ -104,3 +104,11 @@ test("summarizeVersions skips unfinished runs and sorts by version", () => {
   const v = summarizeVersions(ss)
   assert.deepEqual(v.map((x) => [x.version, x.runs, x.medianCredits]), [[1, 2, 1], [2, 2, 4]])
 })
+
+test("describeAll collapses consecutive spikes into one line", async () => {
+  const { describeAll } = await import("../src/analyze.js")
+  const ss = [...runs("a1", 6, 2, 1, day(1)), ...runs("a1", 3, 30, 1, day(3))]
+  const msgs = describeAll(analyzeAgent(A, ss, DEFAULT_RULES, NOW), "Triage bot")
+  assert.equal(msgs.length, 1)
+  assert.match(msgs[0]!, /^Triage bot: 3 runs spiked to 30-30 credits each/)
+})

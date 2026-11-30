@@ -35,7 +35,7 @@ const rules: RulesConfig | undefined = values.rules
   ? (JSON.parse(readFileSync(values.rules, "utf8")) as RulesConfig)
   : undefined
 
-const run = await runLedger(createClient({ token }), {
+const run = await runLedger(createClient({ token, baseUrl: process.env.NOTION_API_BASE }), {
   rules,
   lookbackDays: Number(values.days),
   enforce: cmd === "guard" && values.enforce,
@@ -49,24 +49,37 @@ if (values.json) {
 // Non-zero exit when guard finds something, so it can gate cron/CI.
 if (cmd === "guard" && run.agents.some((a) => a.findings.length > 0)) process.exit(1)
 
+function paint(code: string, s: string): string {
+  return (process.stdout.isTTY || process.env.FORCE_COLOR) && !process.env.NO_COLOR ? `\x1b[${code}m${s}\x1b[0m` : s
+}
+function bold(s: string) { return paint("1", s) }
+function dim(s: string) { return paint("2", s) }
+function red(s: string) { return paint("31", s) }
+function green(s: string) { return paint("32", s) }
+function yellow(s: string) { return paint("33", s) }
+
 function printReport(run: LedgerRun) {
-  console.log(`agent-ledger  ${run.generatedAt}  last ${run.lookbackDays}d  ${run.sessions.length} sessions\n`)
+  console.log(dim(`agent-ledger  ${run.generatedAt}  last ${run.lookbackDays}d  ${run.sessions.length} sessions\n`))
   for (const r of run.agents) {
     const ins = r.insights
     const period = ins
       ? `${ins.total_credits_used} credits this period / limit ${ins.credit_limit ?? "none"} / ${ins.runs_completed} runs`
       : `insights unavailable (${r.insightsError})`
-    console.log(`■ ${r.agent.name}  [${r.agent.status ?? "?"}${r.agent.pause_reason ? `: ${r.agent.pause_reason}` : ""}]  ${period}`)
+    const status = `[${r.agent.status ?? "?"}${r.agent.pause_reason ? `: ${r.agent.pause_reason}` : ""}]`
+    console.log(`${bold(`■ ${r.agent.name}`)}  ${r.agent.status === "disabled" ? red(status) : green(status)}  ${dim(period)}`)
     if (r.versions.length) {
-      console.log("   version  runs  fail%  median  p90   tools/run  credits")
+      console.log(dim("   version  runs  fail%  median  p90   tools/run  credits"))
       for (const v of r.versions) {
         console.log(
           `   ${String(v.version ?? "-").padEnd(7)}  ${String(v.runs).padEnd(4)}  ${String(Math.round(v.failureRate * 100)).padEnd(5)}  ${String(v.medianCredits).padEnd(6)}  ${String(v.p90Credits).padEnd(5)} ${String(v.medianToolCalls).padEnd(10)} ${v.totalCredits}`
         )
       }
     }
-    for (const m of r.messages) console.log(`   ! ${m}`)
-    if (r.enforcement) console.log(`   → ${r.enforcement.action}: ${r.enforcement.detail}`)
+    for (const m of r.messages) console.log(yellow(`   ! ${m}`))
+    if (r.enforcement) {
+      const line = `   → ${r.enforcement.action}: ${r.enforcement.detail}`
+      console.log(r.enforcement.action === "disabled" ? red(bold(line)) : dim(line))
+    }
     console.log()
   }
 }

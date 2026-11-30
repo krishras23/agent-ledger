@@ -1,7 +1,7 @@
 // Orchestration: fetch agents + sessions, analyze, optionally enforce.
 // Shared by the CLI and the Notion Worker.
 
-import { analyzeAgent, describe, rulesFor, summarizeVersions, type Finding, type RulesConfig, type VersionSummary } from "./analyze.js"
+import { analyzeAgent, describeAll, rulesFor, summarizeVersions, type Finding, type RulesConfig, type VersionSummary } from "./analyze.js"
 import { NotionApiError, type LedgerClient } from "./notion.js"
 import type { Agent, AgentInsights, Session } from "./types.js"
 
@@ -51,7 +51,7 @@ export async function runLedger(
       insightsError,
       versions: summarizeVersions(mine),
       findings,
-      messages: findings.map((f) => describe(f, agent.name)),
+      messages: describeAll(findings, agent.name),
       enforcement: null,
     }
 

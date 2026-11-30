@@ -128,7 +128,7 @@ export type Finding =
       toMedian: number
     }
   | { kind: "daily_budget"; agentId: string; spent24h: number; budget: number; action: "disable" | "alert" }
-  | { kind: "failure_streak"; agentId: string; count: number; lastError: string | null }
+  | { kind: "failure_streak"; agentId: string; count: number; lastError: string | null; lastErrorMessage: string | null }
 
 export function analyzeAgent(
   agent: Pick<Agent, "id" | "name">,
@@ -197,7 +197,13 @@ export function analyzeAgent(
   const tail = finished.slice(-rules.failureStreak)
   if (rules.failureStreak > 0 && tail.length === rules.failureStreak && tail.every((s) => FAILED.has(s.status))) {
     const last = tail[tail.length - 1]!
-    out.push({ kind: "failure_streak", agentId: agent.id, count: tail.length, lastError: last.error?.code ?? null })
+    out.push({
+      kind: "failure_streak",
+      agentId: agent.id,
+      count: tail.length,
+      lastError: last.error?.code ?? null,
+      lastErrorMessage: last.error?.message ?? null,
+    })
   }
 
   return out
@@ -216,6 +222,22 @@ export function describe(f: Finding, agentName: string): string {
     case "daily_budget":
       return `${agentName}: spent ${f.spent24h} credits in 24h, budget ${f.budget}${f.action === "disable" ? " -> disabling" : ""}`
     case "failure_streak":
-      return `${agentName}: last ${f.count} runs failed${f.lastError ? ` (last error: ${f.lastError})` : ""}`
+      return `${agentName}: last ${f.count} runs failed${f.lastError ? ` (${f.lastError}${f.lastErrorMessage ? `: ${f.lastErrorMessage}` : ""})` : ""}`
   }
+}
+
+/** One line per finding, except consecutive run spikes collapse into one. */
+export function describeAll(findings: Finding[], agentName: string): string[] {
+  const spikes = findings.filter((f): f is Extract<Finding, { kind: "run_spike" }> => f.kind === "run_spike")
+  const out: string[] = []
+  if (spikes.length === 1) out.push(describe(spikes[0]!, agentName))
+  if (spikes.length > 1) {
+    const c = spikes.map((s) => s.credits)
+    const r = spikes.map((s) => s.ratio)
+    out.push(
+      `${agentName}: ${spikes.length} runs spiked to ${Math.min(...c)}-${Math.max(...c)} credits each (${Math.min(...r)}-${Math.max(...r)}x its usual ${spikes[0]!.baselineMedian}), latest ${spikes.at(-1)!.sessionId}`
+    )
+  }
+  for (const f of findings) if (f.kind !== "run_spike") out.push(describe(f, agentName))
+  return out
 }
